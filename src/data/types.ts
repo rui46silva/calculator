@@ -29,6 +29,8 @@ export interface Expense {
   frequency: Frequency;
   /** Optional next due date (YYYY-MM-DD); with it the expense shows up in the payment calendar. */
   dueDate?: string;
+  /** Card or account it is charged to. */
+  cardId?: string;
 }
 
 export const LOAN_TYPES = ['Habitação', 'Pessoal', 'Automóvel', 'Cartão de crédito', 'Outro'] as const;
@@ -43,6 +45,8 @@ export interface Loan {
   months: number;
   /** ISO date (YYYY-MM-DD) of the first instalment. */
   startDate: string;
+  /** Card or account the instalment is charged to. */
+  cardId?: string;
 }
 
 export const SUBSCRIPTION_CATEGORIES = ['Streaming', 'Música', 'Software', 'Cloud', 'Ginásio', 'Telecomunicações', 'Notícias', 'Jogos', 'Outros'] as const;
@@ -56,6 +60,23 @@ export interface Subscription {
   /** ISO date of the next renewal. */
   nextRenewal: string;
   rarelyUsed: boolean;
+  /** Card or account it is charged to. */
+  cardId?: string;
+}
+
+export type CardKind = 'debit' | 'credit' | 'prepaid' | 'account';
+
+/** A bank card or account that recurring payments are charged to. */
+export interface PaymentCard {
+  id: string;
+  name: string;
+  kind: CardKind;
+  /** Last four digits, only to tell cards apart. */
+  last4?: string;
+  /** Key of CARD_COLORS. */
+  color: string;
+  /** Money currently on it (debit/prepaid/account), to tell whether this month's charges are covered. */
+  balance?: number;
 }
 
 export const ASSET_CLASSES = ['ETF', 'Ações', 'Fundos', 'PPR', 'Certificados', 'Depósitos', 'Cripto', 'Outro'] as const;
@@ -245,10 +266,11 @@ export interface AppData {
   workHoursPerWeek?: number;
   /** How many days before a bill is due to warn about it (default 3). */
   notifyDaysBefore?: number;
+  cards: PaymentCard[];
 }
 
-export type Collection = 'incomes' | 'expenses' | 'loans' | 'subscriptions' | 'investments' | 'transactions' | 'goals' | 'assets' | 'wishlist';
+export type Collection = 'incomes' | 'expenses' | 'loans' | 'subscriptions' | 'investments' | 'transactions' | 'goals' | 'assets' | 'wishlist' | 'cards';
 
 export function emptyData(): AppData {
-  return { version: 1, updatedAt: 0, incomes: [], expenses: [], loans: [], subscriptions: [], investments: [], transactions: [], goals: [], assets: [], wishlist: [] };
+  return { version: 1, updatedAt: 0, incomes: [], expenses: [], loans: [], subscriptions: [], investments: [], transactions: [], goals: [], assets: [], wishlist: [], cards: [] };
 }

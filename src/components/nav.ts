@@ -32,6 +32,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/orcamento', label: 'Despesas fixas', icon: 'receipt' },
       { to: '/subscricoes', label: 'Subscrições', icon: 'repeat' },
+      { to: '/cartoes', label: 'Cartões', icon: 'card' },
       { to: '/creditos', label: 'Créditos', icon: 'bank' },
       { to: '/plano', label: 'Plano 50/30/20', short: 'Plano', icon: 'pie' },
       { to: '/desejos', label: 'Lista de desejos', short: 'Desejos', icon: 'heart' },

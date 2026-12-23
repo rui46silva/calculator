@@ -14,6 +14,8 @@ import { LIQUID_TYPES, financialHealth, netWorthChange, safeToSpend, savingTips,
 import { TimeChart } from '../components/TimeChart';
 import { forecastBalance } from '../lib/finance/forecast';
 import { MarketDropAlert } from './MarketDropAlert';
+import { CardFace } from '../components/CardFace';
+import { CARD_COLORS, cardSummaries } from '../lib/finance/cards';
 
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const compact = new Intl.NumberFormat('pt-PT', { notation: 'compact', maximumFractionDigits: 1 });
@@ -68,6 +70,7 @@ export function Dashboard() {
           <TipCard data={data} />
           <CategoryCard data={data} />
           <ActivityCard data={data} />
+          <CardsCard data={data} />
           <ForecastCard data={data} />
           <GoalsCard data={data} />
           <MoneyCard data={data} />
@@ -564,5 +567,67 @@ function Coins() {
         <path d="M118 40l8-8M128 54h10M112 30l2-11" />
       </g>
     </svg>
+  );
+}
+
+function CardsCard({ data }: { data: AppData }) {
+  const r = cardSummaries(data);
+  if (!r.total && !(data.cards ?? []).length) return null;
+  const hasCards = r.cards.length > 0;
+  const parts = [
+    ...r.cards.filter((c) => c.monthly > 0).map((c) => ({ key: c.card.id, label: c.card.name, value: c.monthly, color: CARD_COLORS[c.card.color]?.bg ?? '#151612' })),
+    ...(r.unassignedMonthly > 0 ? [{ key: 'none', label: 'Sem cartão', value: r.unassignedMonthly, color: '' }] : []),
+  ];
+  return (
+    <Panel
+      title="Os teus cartões"
+      sub={`Precisas de ${money(r.total)} por mês para as subscrições, contas e prestações`}
+      href="/cartoes"
+      className="span-12"
+    >
+      {parts.length > 0 && (
+        <>
+          <div className="cards-split" role="img" aria-label={parts.map((p) => `${p.label}: ${money(p.value)}`).join(', ')}>
+            {parts.map((p) => (
+              <span key={p.key} className={p.key === 'none' ? 'cards-unassigned' : undefined} style={{ width: `${(p.value / r.total) * 100}%`, background: p.color || undefined }} />
+            ))}
+          </div>
+          <ul className="cards-legend">
+            {parts.map((p) => (
+              <li key={p.key}>
+                <i className={p.key === 'none' ? 'cards-unassigned' : undefined} style={{ background: p.color || undefined }} aria-hidden />
+                {p.label} <b>{money(p.value)}</b>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {hasCards ? (
+        <div className="cards-strip" style={{ marginTop: 16 }}>
+          {r.cards.map((c) => (
+            <Link key={c.card.id} href="/cartoes" className="card-mini">
+              <CardFace card={c.card} small>
+                <span className="card-need-label">Por mês</span>
+                <span className="card-need">{money(c.monthly)}</span>
+              </CardFace>
+              <div className="card-mini-sub">
+                <span>Ainda sai este mês: {money(c.leftThisMonth)}</span>
+                {c.shortfall !== null && c.shortfall > 0 && <span className="status status-over">Faltam {money(c.shortfall)}</span>}
+                {c.shortfall === 0 && c.leftThisMonth > 0 && <span className="status status-ok">✓ Chega</span>}
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="muted small" style={{ marginTop: 12 }}>
+          Diz em que cartão sai cada pagamento para saberes quanto precisas de ter em cada um. <Link href="/cartoes">Adicionar cartões</Link>
+        </p>
+      )}
+      {hasCards && r.unassigned.length > 0 && (
+        <p className="muted small" style={{ marginTop: 12 }}>
+          {r.unassigned.length} {r.unassigned.length === 1 ? 'pagamento ainda não tem' : 'pagamentos ainda não têm'} cartão. <Link href="/cartoes">Atribuir</Link>
+        </p>
+      )}
+    </Panel>
   );
 }

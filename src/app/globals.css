@@ -1026,3 +1026,67 @@ input, select { border-radius: 12px; }
   .toast { white-space: normal; border-radius: 18px; width: calc(100vw - 24px); }
   .onboard { margin-bottom: 90px; }
 }
+
+/* ---------- Cards ---------- */
+.cards-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.cards-head .primary { border-radius: 99px; padding: 10px 20px; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.card-panel { gap: 14px; }
+.card-face { position: relative; aspect-ratio: 1.586; border-radius: 18px; padding: 18px 20px; background: var(--card-bg); color: var(--card-fg); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14); }
+.card-face::after { content: ''; position: absolute; right: -40px; top: -60px; width: 200px; height: 200px; border-radius: 99px; background: currentColor; opacity: 0.07; }
+.card-face-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.card-face-top strong { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-chip { width: 34px; height: 25px; border-radius: 6px; background: linear-gradient(135deg, #e9d48a, #b8954a); flex: none; }
+.card-face-body { display: grid; }
+.card-need-label { font-size: 0.78rem; opacity: 0.8; }
+.card-need { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.card-face-foot { display: flex; justify-content: space-between; font-size: 0.8rem; opacity: 0.85; letter-spacing: 0.04em; }
+.card-face.small { padding: 12px 14px; border-radius: 14px; box-shadow: none; }
+.card-face.small .card-face-top strong { font-size: 0.9rem; }
+.card-face.small .card-chip { width: 26px; height: 19px; }
+.card-face.small .card-need { font-size: 1.4rem; }
+.card-face.small .card-face-foot { font-size: 0.72rem; }
+.card-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.card-facts div { background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.card-facts dt { font-size: 0.75rem; color: var(--muted); }
+.card-facts dd { margin: 2px 0 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-balance { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card-balance label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+.card-balance input { width: 130px; }
+.charge-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.charge-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); }
+.charge-main { flex: 1; min-width: 140px; display: grid; }
+.charge-main small { color: var(--muted); font-size: 0.8rem; }
+.charge-amount { font-weight: 600; white-space: nowrap; }
+.charge-amount small { color: var(--muted); font-weight: 400; }
+.charge-list select { max-width: 140px; }
+.qa-chip .dot, .card-mini .dot { display: inline-block; width: 10px; height: 10px; border-radius: 99px; vertical-align: middle; border: 1px solid rgba(0, 0, 0, 0.15); }
+.card-actions { display: flex; justify-content: flex-end; margin-top: auto; }
+.card-editor { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 24px; align-items: start; margin-bottom: 16px; }
+.card-editor-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { width: 30px; height: 30px; border-radius: 99px; padding: 0; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--text); }
+.danger-link { color: var(--bad); }
+@media (max-width: 760px) {
+  .card-editor { grid-template-columns: 1fr; }
+  .card-editor-row { grid-template-columns: 1fr; }
+  .cards-grid { grid-template-columns: 1fr; }
+}
+
+/* Dashboard cards widget */
+.cards-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.card-mini-sub { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-top: 6px; gap: 8px; }
+.cards-split { display: flex; height: 12px; border-radius: 99px; overflow: hidden; margin: 14px 0 6px; background: var(--bg); }
+.cards-split span { height: 100%; }
+.cards-split span + span { border-left: 2px solid var(--surface); }
+.cards-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; color: var(--muted); margin: 0; padding: 0; list-style: none; }
+.cards-legend li { display: flex; align-items: center; gap: 6px; }
+.cards-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0, 0, 0, 0.12); }
+.cards-legend b { color: var(--text); font-weight: 600; }
+.cards-unassigned { background: repeating-linear-gradient(45deg, var(--border), var(--border) 4px, transparent 4px, transparent 8px); }
+.card-mini { color: var(--text); text-decoration: none; display: block; }
+[data-theme="dark"] .card-face { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 10px 24px rgba(0, 0, 0, 0.3); }
+[data-theme="dark"] .qa-chip .dot, [data-theme="dark"] .cards-legend i, [data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, 0.35); }
+[data-theme="dark"] .swatch { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+[data-theme="dark"] .swatch.on { box-shadow: 0 0 0 2px #fff; }

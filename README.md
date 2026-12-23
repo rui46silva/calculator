@@ -160,6 +160,10 @@ acrescentou, alterou ou apagou é aplicado — e volta a gravar. O mesmo acontec
 - **Apagar sem perguntas**: tudo o que se apaga pode ser recuperado no botão "Anular" que aparece em baixo.
 - **Avisos de contas**: X dias antes (no próprio dia, 1, 3 ou 7, em Conta → Avisos) e outra vez no dia de pagar. Aparecem no sino do topo, no Resumo e como notificação.
 
+### Cartões
+
+Em **Cartões** (`/cartoes`) registas os teus cartões e contas (débito, crédito, pré-pago ou débito direto, com cor e últimos 4 dígitos) e tocas no cartão de onde sai cada subscrição, despesa fixa e prestação. Para cada cartão vês quanto precisas por mês, quanto ainda sai até ao fim do mês e o próximo pagamento. Se indicares o saldo, diz se chega ou quanto falta. O Resumo mostra o total por cartão numa barra e os cartões em miniatura; os avisos de contas dizem em que cartão vai sair o pagamento.
+
 ### Notificações com a app fechada (Web Push)
 
 Sem configuração, as notificações só aparecem quando a app está aberta. Para chegarem mesmo com a app fechada:

@@ -8,6 +8,7 @@ import { suggestCategory } from '../lib/finance/transactions';
 import { BILL_PRESETS, CATEGORY_EMOJI, INCOME_CATEGORIES, INCOME_EMOJI, buildBill, classifyBill, isoDate, parseAmount } from '../lib/quickAdd';
 import { DEFAULT_NOTIFY_DAYS } from '../lib/reminders';
 import { Icon } from './Icon';
+import { CARD_COLORS } from '../lib/finance/cards';
 import { showToast } from './Toast';
 
 type Mode = 'menu' | 'expense' | 'income' | 'bill' | 'wish';
@@ -221,6 +222,8 @@ function BillForm({ done }: { done: () => void }) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [day, setDay] = useState('');
+  const cards = data.cards ?? [];
+  const [cardId, setCardId] = useState<string | undefined>(cards.length === 1 ? cards[0].id : undefined);
   const value = parseAmount(amount);
   const dayNum = Number(day);
   const valid = name.trim().length > 0 && value > 0 && dayNum >= 1 && dayNum <= 31;
@@ -230,6 +233,7 @@ function BillForm({ done }: { done: () => void }) {
   const save = () => {
     if (!valid) return;
     const bill = buildBill(newId(), name, Math.round(value * 100) / 100, dayNum);
+    bill.item.cardId = cardId;
     if (bill.collection === 'subscriptions') upsert('subscriptions', bill.item);
     else upsert('expenses', bill.item);
     showToast(`${bill.item.name} guardado: avisamos-te ${lead ? `${lead} ${lead === 1 ? 'dia' : 'dias'} antes` : 'no dia'}`, {
@@ -258,6 +262,15 @@ function BillForm({ done }: { done: () => void }) {
         <span className="qa-label">Em que dia do mês?</span>
         <input className="qa-day" inputMode="numeric" placeholder="ex.: 8" value={day} onChange={(e) => setDay(e.target.value.replace(/\D/g, '').slice(0, 2))} onKeyDown={(e) => e.key === 'Enter' && save()} />
       </label>
+      {cards.length > 0 && (
+        <Chips label="De que cartão sai? (opcional)">
+          {cards.map((k) => (
+            <Chip key={k.id} on={cardId === k.id} onClick={() => setCardId(cardId === k.id ? undefined : k.id)}>
+              <span className="dot" style={{ background: CARD_COLORS[k.color]?.bg }} aria-hidden /> {k.name}
+            </Chip>
+          ))}
+        </Chips>
+      )}
       {kind && (
         <p className="muted small">
           Vai para {kind === 'subscription' ? 'Subscrições' : 'Despesas fixas'}. Avisamos-te {lead ? `${lead} ${lead === 1 ? 'dia' : 'dias'} antes e` : ''} no dia de pagar.

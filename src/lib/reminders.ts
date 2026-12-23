@@ -5,6 +5,7 @@ import { goalPlan } from './finance/goals';
 import { monthKey } from './finance/transactions';
 import { wishState } from './finance/wishlist';
 import { forecastBalance } from './finance/forecast';
+import { cardNameFor } from './finance/cards';
 
 export const DEFAULT_NOTIFY_DAYS = 3;
 
@@ -45,7 +46,10 @@ export function remindersFor(data: AppData, today = new Date()): Reminder[] {
     out.push({
       key: `pay:${e.sourceId}:${e.date}:${stage}`,
       title: days === 0 ? `Pagar hoje: ${e.title}` : `${e.title} vence ${whenLabel(days)}`,
-      body: `${eur.format(e.amount)} a ${e.date.slice(8, 10)}/${e.date.slice(5, 7)}. Confirma que tens saldo na conta.`,
+      body: (() => {
+        const card = cardNameFor(data, e.sourceId);
+        return `${eur.format(e.amount)} a ${e.date.slice(8, 10)}/${e.date.slice(5, 7)}${card ? ` no cartão ${card}` : ''}. Confirma que tens saldo${card ? ' nesse cartão' : ' na conta'}.`;
+      })(),
       url: '/calendario',
       level: days === 0 ? 'urgent' : 'soon',
     });
