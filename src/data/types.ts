@@ -5,6 +5,8 @@ export interface Income {
   name: string;
   amount: number;
   frequency: Frequency;
+  /** Day of the month it is paid (1–31), for the balance forecast. */
+  payDay?: number;
 }
 
 export const EXPENSE_CATEGORIES = [
@@ -193,6 +195,27 @@ export interface BudgetRuleSettings {
   overrides?: Record<string, RuleBucket>;
 }
 
+/** Something the user would like to buy, parked for 30 days before deciding. */
+export interface WishItem {
+  id: string;
+  name: string;
+  price: number;
+  category: string;
+  url?: string;
+  /** YYYY-MM-DD */
+  addedAt: string;
+  status: 'waiting' | 'bought' | 'dropped';
+  /** YYYY-MM-DD, when bought or dropped. */
+  decidedAt?: string;
+}
+
+/** Account balance the user typed in, and on which day, as the starting point of the forecast. */
+export interface CashBalance {
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+}
+
 export interface AppData {
   version: 1;
   /** Epoch ms of the last local change; used for last-write-wins sync. */
@@ -216,10 +239,14 @@ export interface AppData {
   targetAllocation?: Record<string, number>;
   imports?: ImportRecord[];
   settlements?: Settlement[];
+  wishlist: WishItem[];
+  cashBalance?: CashBalance;
+  /** Weekly working hours, to express prices in hours of work. */
+  workHoursPerWeek?: number;
 }
 
-export type Collection = 'incomes' | 'expenses' | 'loans' | 'subscriptions' | 'investments' | 'transactions' | 'goals' | 'assets';
+export type Collection = 'incomes' | 'expenses' | 'loans' | 'subscriptions' | 'investments' | 'transactions' | 'goals' | 'assets' | 'wishlist';
 
 export function emptyData(): AppData {
-  return { version: 1, updatedAt: 0, incomes: [], expenses: [], loans: [], subscriptions: [], investments: [], transactions: [], goals: [], assets: [] };
+  return { version: 1, updatedAt: 0, incomes: [], expenses: [], loans: [], subscriptions: [], investments: [], transactions: [], goals: [], assets: [], wishlist: [] };
 }

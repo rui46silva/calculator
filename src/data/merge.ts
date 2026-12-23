@@ -12,6 +12,7 @@ const KEYED: Partial<Record<keyof AppData, string>> = {
   assets: 'id',
   imports: 'id',
   settlements: 'id',
+  wishlist: 'id',
   snapshots: 'month',
 };
 

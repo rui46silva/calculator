@@ -10,6 +10,7 @@ import { Card, Field } from '../components/ui';
 import { initials } from '../components/Layout';
 import { Sharing } from './Sharing';
 import { NotificationsCard } from './NotificationsCard';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 export function Account() {
   const { data, user, syncStatus, replaceAll } = useStore();
@@ -119,6 +120,11 @@ export function Account() {
           </ul>
         </Card>
       </div>
+
+      <Card title="Aparência">
+        <p className="muted small">Escolhe o tema neste dispositivo. Em automático segue o modo claro/escuro do sistema.</p>
+        <ThemeToggle labels />
+      </Card>
 
       <Sharing />
       <NotificationsCard />

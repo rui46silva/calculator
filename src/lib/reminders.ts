@@ -3,6 +3,7 @@ import { budgetStatus } from './finance/budgets';
 import { upcomingPayments } from './finance/calendar';
 import { goalPlan } from './finance/goals';
 import { monthKey } from './finance/transactions';
+import { wishState } from './finance/wishlist';
 
 export interface Reminder {
   /** Stable per event and day, so each reminder is shown once. */
@@ -35,6 +36,10 @@ export function remindersFor(data: AppData, today = new Date()): Reminder[] {
   }
   for (const g of data.goals ?? []) {
     if (goalPlan(g, today).status === 'overdue') out.push({ key: `goal:${g.id}:${day}`, title: `Meta fora de prazo: ${g.name}`, body: 'Atualiza a data ou o valor da meta.', url: '/metas' });
+  }
+  for (const w of data.wishlist ?? []) {
+    if (w.status !== 'waiting' || !wishState(w, today).ready) continue;
+    out.push({ key: `wish:${w.id}`, title: `Ainda queres: ${w.name}?`, body: `Passaram 30 dias. Decide se compras (${eur.format(w.price)}) ou se poupas o dinheiro.`, url: '/desejos' });
   }
   return out;
 }

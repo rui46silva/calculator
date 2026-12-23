@@ -93,6 +93,17 @@ export function Budget() {
             <Field label="Frequência">
               <Select value={incomes.draft.frequency} options={FREQUENCY_LABELS} onChange={(v) => incomes.set('frequency', v as Frequency)} />
             </Field>
+            <Field label="Dia em que recebes">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={31}
+                placeholder="ex.: 25"
+                value={incomes.draft.payDay ?? ''}
+                onChange={(e) => incomes.set('payDay', e.target.value === '' ? undefined : Math.min(31, Math.max(1, Number(e.target.value))))}
+              />
+            </Field>
           </>
         )}
       </EditDialog>

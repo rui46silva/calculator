@@ -145,6 +145,14 @@ acrescentou, alterou ou apagou é aplicado — e volta a gravar. O mesmo acontec
 - **Resumo do mês** calculado pela app (sem IA), com comentário opcional da IA e versão para imprimir/PDF.
 - A chave só é usada no servidor. Os extratos são enviados à OpenAI apenas para leitura e não são guardados pela app.
 
+## Resumo, previsão, desejos e revisão do ano
+
+- **Resumo**: saúde financeira de 0 a 100 (poupança, taxa de esforço, fundo de emergência, ritmo de gastos e investimento), quanto ainda podes gastar este mês, a dica de poupança com mais impacto, gastos por categoria face à média, previsão de saldo, metas, onde está o dinheiro e mês a mês.
+- **Previsão de saldo** (`/previsao`): saldo dia a dia para 30, 60 ou 90 dias a partir do saldo indicado, dos salários (dia de pagamento em cada rendimento), das contas com data e do gasto médio diário. Avisa se a conta pode ficar negativa.
+- **Lista de desejos** (`/desejos`): compras não essenciais ficam 30 dias em espera; depois a app pergunta se ainda as queres (com notificação). Mostra o preço em horas de trabalho e quanto poupaste ao desistir.
+- **Revisão do ano** (`/revisao`): o que ganhaste, gastaste e poupaste, melhor e pior mês, categorias face ao ano anterior, destaques, património, metas e sugestões para o ano seguinte. Pode ser impressa ou guardada em PDF.
+- **Tema**: claro, escuro ou automático (botão na barra superior e em Conta), guardado em cada dispositivo.
+
 ## Partilha, exportação e notificações
 
 - **Conta partilhada**: cria-se em Conta, convida-se com um código (uso único, 7 dias) e os membros passam a ver e

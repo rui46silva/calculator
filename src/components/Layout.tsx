@@ -7,6 +7,8 @@ import { useStore, type SyncStatus } from '../data/store';
 import { authClient } from '../lib/auth-client';
 import { ALL_ITEMS, MOBILE_PRIMARY, NAV_SECTIONS } from './nav';
 import { useReminders } from '../lib/notifications';
+import { Icon } from './Icon';
+import { ThemeToggle } from './ThemeToggle';
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   syncing: 'A sincronizar…',
@@ -41,6 +43,7 @@ export function Layout({ children }: { children: ReactNode }) {
     .filter((to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`)))
     .sort((a, b) => b.length - a.length)[0];
   const isActive = (to: string) => to === activeTo;
+  const today = new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
   const primary = MOBILE_PRIMARY.map((to) => ALL_ITEMS.find((i) => i.to === to)!);
   const moreActive = !MOBILE_PRIMARY.some((to) => isActive(to));
 
@@ -49,6 +52,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="mobile-top">
         <span className="brand">Finanças</span>
         <span className={`sync sync-${syncStatus}`} aria-label={SYNC_LABEL[syncStatus]} title={SYNC_LABEL[syncStatus]} />
+        <ThemeToggle compact />
         <Link href="/conta" className="avatar" aria-label="Conta">
           {initials(user.name, user.email)}
         </Link>
@@ -62,7 +66,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {section.items.map((n) => (
               <Link key={n.to} href={n.to} className={`nav-link ${isActive(n.to) ? 'active' : ''}`}>
                 <span className="nav-icon" aria-hidden>
-                  {n.icon}
+                  <Icon name={n.icon} size={16} />
                 </span>
                 <span className="nav-label">{n.label}</span>
                 {n.badge && <span className="nav-badge">{n.badge}</span>}
@@ -70,18 +74,12 @@ export function Layout({ children }: { children: ReactNode }) {
             ))}
           </div>
         ))}
-        <div className="nav-user">
-          <Link href="/conta" className="nav-user-id">
-            <span className="avatar" aria-hidden>
-              {initials(user.name, user.email)}
+        <div className="nav-footer">
+          <button className="nav-link nav-signout" onClick={signOut}>
+            <span className="nav-icon" aria-hidden>
+              <Icon name="logout" size={16} />
             </span>
-            <span className="nav-user-text">
-              <strong>{user.name || user.email}</strong>
-              <span className={`sync sync-${syncStatus}`}>{SYNC_LABEL[syncStatus]}</span>
-            </span>
-          </Link>
-          <button className="ghost small-btn" onClick={signOut}>
-            Sair
+            <span className="nav-label">Terminar sessão</span>
           </button>
         </div>
       </nav>
@@ -90,14 +88,14 @@ export function Layout({ children }: { children: ReactNode }) {
         {primary.map((n) => (
           <Link key={n.to} href={n.to} className={`nav-link ${isActive(n.to) ? 'active' : ''}`}>
             <span className="nav-icon" aria-hidden>
-              {n.icon}
+              <Icon name={n.icon} size={20} />
             </span>
             <span className="nav-short">{n.short ?? n.label}</span>
           </Link>
         ))}
         <button className={`nav-link more-btn ${moreActive || moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
           <span className="nav-icon" aria-hidden>
-            ⋯
+            <Icon name="more" size={20} />
           </span>
           <span className="nav-short">Mais</span>
         </button>
@@ -112,7 +110,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <div className="more-grid">
                   {section.items.map((n) => (
                     <Link key={n.to} href={n.to} className={`more-item ${isActive(n.to) ? 'active' : ''}`}>
-                      <span aria-hidden>{n.icon}</span>
+                      <Icon name={n.icon} />
                       {n.label}
                       {n.badge && <span className="nav-badge">{n.badge}</span>}
                     </Link>
@@ -127,7 +125,23 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="main">{children}</main>
+      <main className="main">
+        <div className="topbar">
+          <span className="topbar-date">{today}</span>
+          <span className={`sync-chip sync-${syncStatus}`}>
+            <i aria-hidden />
+            {SYNC_LABEL[syncStatus]}
+          </span>
+          <ThemeToggle />
+          <Link href="/conta" className="topbar-user">
+            <span className="avatar" aria-hidden>
+              {initials(user.name, user.email)}
+            </span>
+            <span>{user.name || user.email}</span>
+          </Link>
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

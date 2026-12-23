@@ -13,6 +13,8 @@ import { budgetStatus } from '../lib/finance/budgets';
 import { goalPlan } from '../lib/finance/goals';
 import { LIQUID_TYPES, financialHealth, netWorthChange, safeToSpend, savingTips, yearByMonth, type MonthResult } from '../lib/insights';
 import { TimeChart } from '../components/TimeChart';
+import { forecastBalance } from '../lib/finance/forecast';
+import { wishState } from '../lib/finance/wishlist';
 import { MarketDropAlert } from './MarketDropAlert';
 
 const UPCOMING_DAYS = 14;
@@ -34,6 +36,7 @@ export function Dashboard() {
   const upcoming = upcomingPayments(data, today, new Date(today.getFullYear(), today.getMonth(), today.getDate() + UPCOMING_DAYS));
   const soon = upcoming.filter((e) => new Date(`${e.date}T00:00:00`).getTime() - today.getTime() <= ALERT_DAYS * 86_400_000);
   const budgetAlerts = budgetStatus(data.transactions ?? [], data.categoryBudgets, monthKey(today), today).filter((b) => b.level !== 'ok');
+  const wishReady = (data.wishlist ?? []).filter((w) => w.status === 'waiting' && wishState(w, today).ready);
 
   return (
     <div className="dash">
@@ -52,7 +55,7 @@ export function Dashboard() {
       {data.investments.length > 0 && <MarketDropAlert />}
       {isEmpty && <GettingStarted data={data} />}
 
-      {(budgetAlerts.length > 0 || soon.length > 0) && (
+      {(budgetAlerts.length > 0 || soon.length > 0 || wishReady.length > 0) && (
         <ul className="advice alerts">
           {budgetAlerts.map((b) => (
             <li key={b.category} className={b.level === 'over' ? 'advice-bad' : 'advice-warn'}>
@@ -60,6 +63,14 @@ export function Dashboard() {
               <span>
                 {b.category}: {money(b.spent)} de {money(b.limit)} este mês ({b.level === 'over' ? 'limite ultrapassado' : 'perto do limite'}).{' '}
                 <Link href="/movimentos">Ver movimentos</Link>
+              </span>
+            </li>
+          ))}
+          {wishReady.map((w) => (
+            <li key={w.id} className="advice-info">
+              <span aria-hidden>i</span>
+              <span>
+                Passaram 30 dias: ainda queres {w.name} ({money(w.price)})? <Link href="/desejos">Decidir</Link>
               </span>
             </li>
           ))}
@@ -81,10 +92,10 @@ export function Dashboard() {
           <TipCard data={data} />
           <CategoryCard data={data} />
           <ActivityCard data={data} />
-          <MoneyCard data={data} />
+          <ForecastCard data={data} />
           <GoalsCard data={data} />
+          <MoneyCard data={data} />
           <MonthsCard data={data} />
-          <UpcomingCard data={data} />
           <NetWorthCard data={data} />
         </div>
       )}
@@ -222,6 +233,7 @@ function TipCard({ data }: { data: AppData }) {
   const tip = tips[i % Math.max(tips.length, 1)];
   return (
     <section className="panel tip-card span-3">
+      <Coins />
       {tip ? (
         <>
           <p className="tip-kicker">{tip.monthly > 0 ? 'Como poupar' : 'Próximo passo'}</p>
@@ -268,6 +280,7 @@ function CategoryCard({ data }: { data: AppData }) {
   if (rest.length) top.push({ c: 'Outras', now: rest.reduce((a, x) => a + x.now, 0), avg: rest.reduce((a, x) => a + x.avg, 0) });
   const max = Math.max(1, ...top.map((x) => Math.max(x.now, x.avg)));
   const total = [...now.values()].reduce((a, b) => a + b, 0);
+  const usual = [...avg.values()].reduce((a, b) => a + b, 0);
 
   return (
     <Panel title="Gastos do mês por categoria" sub={`${money(total)} em gastos pontuais até hoje`} href="/movimentos" className="span-7">
@@ -296,6 +309,12 @@ function CategoryCard({ data }: { data: AppData }) {
               </li>
             ))}
           </ul>
+          {usual > 0 && (
+            <p className="muted small category-foot">
+              Num mês normal gastas cerca de {money(usual)} fora das contas fixas.{' '}
+              {total > usual ? `Este mês já vais ${money(total - usual)} acima.` : `Ainda tens ${money(usual - total)} até chegares a esse valor.`}
+            </p>
+          )}
         </>
       ) : (
         <p className="muted">
@@ -307,7 +326,7 @@ function CategoryCard({ data }: { data: AppData }) {
 }
 
 function ActivityCard({ data }: { data: AppData }) {
-  const recent = [...(data.transactions ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const recent = [...(data.transactions ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   return (
     <Panel title="Últimos movimentos" href="/movimentos" linkLabel="Ver todos" className="span-5">
       {recent.length ? (
@@ -463,30 +482,57 @@ function MonthsCard({ data }: { data: AppData }) {
   );
 }
 
-function UpcomingCard({ data }: { data: AppData }) {
-  const today = new Date();
-  const upcoming = upcomingPayments(data, today, new Date(today.getFullYear(), today.getMonth(), today.getDate() + UPCOMING_DAYS));
-  const total = upcoming.reduce((a, e) => a + e.amount, 0);
+function ForecastCard({ data }: { data: AppData }) {
+  const f = forecastBalance(data, new Date(), 45);
+  const next = f.days.flatMap((d) => d.events.map((e) => ({ ...e, date: d.date, after: d.balance }))).slice(0, 4);
+  const in30 = f.days[30];
+  const dayIdx = (iso: string) => Math.round(new Date(`${iso}T12:00:00`).getTime() / 86_400_000);
   return (
-    <Panel title="Próximos pagamentos" sub={upcoming.length ? `${money(total)} nos próximos ${UPCOMING_DAYS} dias` : `Próximos ${UPCOMING_DAYS} dias`} href="/calendario" className="span-7">
-      {upcoming.length ? (
-        <ul className="activity">
-          {upcoming.slice(0, 6).map((e, i) => (
-            <li key={`${e.sourceId}-${e.date}-${i}`}>
+    <Panel title="Previsão de saldo" sub={f.source === 'none' ? 'Indica o saldo da conta para começar' : 'Próximos 45 dias'} href="/previsao" className="span-7">
+      <div className="forecast-mini">
+        <div className="forecast-nums">
+          <div>
+            <span className="muted small">Hoje</span>
+            <strong>{money(f.today)}</strong>
+          </div>
+          <div>
+            <span className="muted small">Daqui a 30 dias</span>
+            <strong className={in30.balance < 0 ? 'bad' : ''}>{money(in30.balance)}</strong>
+          </div>
+          <div>
+            <span className="muted small">Mais baixo ({date(f.lowest.date).slice(0, 5)})</span>
+            <strong className={f.lowest.balance < 0 ? 'bad' : ''}>{money(f.lowest.balance)}</strong>
+          </div>
+        </div>
+        <TimeChart
+          ariaLabel="Saldo previsto nos próximos 45 dias"
+          x={f.days.map((d) => dayIdx(d.date))}
+          series={[{ kind: 'line', key: 'b', label: 'Saldo previsto', color: 'var(--text)', values: f.days.map((d) => d.balance) }]}
+          formatX={(i) => new Date(i * 86_400_000).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })}
+          formatY={money}
+          formatTick={(v) => compact.format(v)}
+          height={130}
+        />
+      </div>
+      {next.length > 0 && (
+        <ul className="activity compact">
+          {next.map((e, i) => (
+            <li key={`${e.date}-${e.title}-${i}`}>
               <span className="activity-icon date" aria-hidden>
                 <strong>{Number(e.date.slice(8, 10))}</strong>
                 <span>{MONTHS[Number(e.date.slice(5, 7)) - 1]}</span>
               </span>
               <span className="activity-text">
                 <strong>{e.title}</strong>
-                <span className="muted small">{e.kind === 'loan' ? 'Prestação' : e.kind === 'subscription' ? 'Subscrição' : 'Despesa fixa'}</span>
+                <span className="muted small">Saldo depois: {money(e.after)}</span>
               </span>
-              <strong className="num">−{money(e.amount)}</strong>
+              <strong className={`num ${e.amount > 0 ? 'good' : ''}`}>
+                {e.amount > 0 ? '+' : '−'}
+                {money(Math.abs(e.amount))}
+              </strong>
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="muted">Nenhum pagamento previsto. Indica o dia de pagamento nas despesas fixas para os veres aqui.</p>
       )}
     </Panel>
   );
@@ -512,5 +558,27 @@ function NetWorthCard({ data }: { data: AppData }) {
         height={200}
       />
     </Panel>
+  );
+}
+
+/** Line drawing of a stack of coins for the tip card. */
+function Coins() {
+  return (
+    <svg className="tip-art" viewBox="0 0 160 120" aria-hidden>
+      <g fill="none" stroke="currentColor" strokeWidth="2.2">
+        {[0, 1, 2, 3].map((i) => (
+          <g key={i} transform={`translate(0 ${-i * 14})`}>
+            <path d="M20 100v8c0 7 18 12 40 12s40-5 40-12v-8" />
+            <ellipse cx="60" cy="100" rx="40" ry="12" />
+          </g>
+        ))}
+        <g transform="translate(70 8)">
+          <path d="M20 100v8c0 7 14 10 30 10s30-3 30-10v-8" />
+          <ellipse cx="50" cy="100" rx="30" ry="9" />
+        </g>
+        <ellipse cx="60" cy="58" rx="22" ry="6" strokeDasharray="4 5" />
+        <path d="M118 40l8-8M128 54h10M112 30l2-11" />
+      </g>
+    </svg>
   );
 }
