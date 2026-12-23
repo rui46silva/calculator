@@ -58,9 +58,16 @@ export async function sendDueReminders(now = new Date()): Promise<{ users: numbe
   let sent = 0;
   let removed = 0;
   for (const [userId, devices] of byUser) {
-    const stored = await loadData(await dataKeyFor(userId));
-    if (!stored) continue;
-    const reminders = remindersFor({ ...emptyData(), ...stored }, today);
+    // Personal reminders plus the shared account's, if the user is in one.
+    const reminders = [];
+    const personal = await loadData(userId);
+    if (personal) reminders.push(...remindersFor({ ...emptyData(), ...personal }, today));
+    const sharedKey = await dataKeyFor(userId, 'shared');
+    const shared = sharedKey ? await loadData(sharedKey) : null;
+    if (shared)
+      reminders.push(
+        ...remindersFor({ ...emptyData(), ...shared }, today).map((r) => ({ ...r, key: `shared:${r.key}`, title: `Partilhado · ${r.title}`, url: `/partilhado${r.url === '/' ? '' : r.url}` })),
+      );
     if (!reminders.length) continue;
     const { rows: done } = await pool.query<{ key: string }>('select key from push_sent where user_id = $1 and key = any($2)', [userId, reminders.map((r) => r.key)]);
     const already = new Set(done.map((r) => r.key));

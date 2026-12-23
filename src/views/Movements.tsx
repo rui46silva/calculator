@@ -32,8 +32,9 @@ const dayLabel = (iso: string) => {
 const TYPE_LABELS = { expense: 'Despesa', income: 'Entrada' } as const;
 
 export function Movements() {
-  const { data, upsert, household, user } = useStore();
-  const shared = !!household && household.members.length > 1;
+  const { data, upsert, household, user, space } = useStore();
+  // "Who paid" and splitting only make sense in the shared space.
+  const shared = space === 'shared' && !!household && household.members.length > 1;
   const transactions = data.transactions ?? [];
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [filter, setFilter] = useState<string | null>(null);

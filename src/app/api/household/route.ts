@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createHousehold, createInvite, getHousehold, HouseholdError, joinHousehold, leaveHousehold, removeMember } from '@/lib/server/household';
+import { createHousehold, createInvite, deleteHousehold, getHousehold, HouseholdError, joinHousehold, leaveHousehold, removeMember, renameHousehold } from '@/lib/server/household';
 import { sessionUser } from '@/lib/server/userData';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -11,10 +11,12 @@ export async function GET() {
 }
 
 type Body =
-  | { action: 'create'; name?: string }
+  | { action: 'create'; name?: string; copyPersonal?: boolean }
+  | { action: 'rename'; name?: string }
+  | { action: 'delete' }
   | { action: 'invite' }
   | { action: 'join'; code?: string }
-  | { action: 'leave'; keepCopy?: boolean }
+  | { action: 'leave' }
   | { action: 'remove'; userId?: string };
 
 export async function POST(req: Request) {
@@ -24,13 +26,19 @@ export async function POST(req: Request) {
   try {
     switch (body.action) {
       case 'create':
-        return NextResponse.json({ household: await createHousehold(user, body.name ?? '') }, { headers: NO_STORE });
+        return NextResponse.json({ household: await createHousehold(user, body.name ?? '', !!body.copyPersonal) }, { headers: NO_STORE });
+      case 'rename':
+        await renameHousehold(user, body.name ?? '');
+        return NextResponse.json({ household: await getHousehold(user.id) }, { headers: NO_STORE });
+      case 'delete':
+        await deleteHousehold(user);
+        return NextResponse.json({ household: null }, { headers: NO_STORE });
       case 'invite':
         return NextResponse.json(await createInvite(user), { headers: NO_STORE });
       case 'join':
         return NextResponse.json({ household: await joinHousehold(user, body.code ?? '') }, { headers: NO_STORE });
       case 'leave':
-        await leaveHousehold(user, !!body.keepCopy);
+        await leaveHousehold(user);
         return NextResponse.json({ household: null }, { headers: NO_STORE });
       case 'remove':
         await removeMember(user, body.userId ?? '');

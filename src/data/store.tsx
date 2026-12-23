@@ -2,14 +2,17 @@
 
 import { showToast } from '../components/Toast';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ConflictError, ScopeChangedError, fetchRemote, pushRemote } from './sync';
+import { ConflictError, NoHouseholdError, ScopeChangedError, fetchRemote, pushRemote, type Space } from './sync';
+export type { Space } from './sync';
 import { emptyData, type AppData, type Collection } from './types';
 import { withCurrentSnapshot } from '../lib/summary';
 import { mergeData } from './merge';
 
 /** Data saved before accounts existed; handed over once to the first user who signs in on this device. */
 const LEGACY_KEY = 'financas:data';
-const storageKey = (userId: string) => `financas:data:${userId}`;
+/** Cache key per user and space ("<id>" for personal data, "<id>:shared" for the shared account). */
+const cacheId = (userId: string, space: Space) => (space === 'shared' ? `${userId}:shared` : userId);
+const storageKey = (id: string) => `financas:data:${id}`;
 const PUSH_DELAY_MS = 800;
 const POLL_INTERVAL_MS = 30_000;
 
@@ -36,6 +39,10 @@ export interface Household {
 }
 
 interface StoreValue {
+  /** Which data this store holds: the user's own, or the shared account's. */
+  space: Space;
+  /** Shared space only: false when the user is not in a shared account. */
+  available: boolean;
   data: AppData;
   user: SessionUser;
   syncStatus: SyncStatus;
@@ -104,16 +111,22 @@ function saveScope(userId: string, scope: string) {
   }
 }
 
-/** Drops this user's local cache and reloads, so the app starts from the server's current document. */
+/** Drops this user's local caches (personal and shared) and reloads, so the app starts from the server's documents. */
 export function reloadFresh(userId: string) {
+  clearCaches(userId);
+  window.location.reload();
+}
+
+export function clearCaches(userId: string) {
   try {
-    localStorage.removeItem(storageKey(userId));
-    localStorage.removeItem(scopeKey(userId));
-    localStorage.removeItem(baseKey(userId));
+    for (const id of [userId, `${userId}:shared`]) {
+      localStorage.removeItem(storageKey(id));
+      localStorage.removeItem(scopeKey(id));
+      localStorage.removeItem(baseKey(id));
+    }
   } catch {
     // ignore
   }
-  window.location.reload();
 }
 
 function takeLegacy(): AppData | null {
@@ -127,8 +140,10 @@ function takeLegacy(): AppData | null {
 }
 
 /** Holds one signed-in user's data: cached per user in localStorage and synced with /api/data. */
-export function StoreProvider({ user, children }: { user: SessionUser; children: ReactNode }) {
-  const userId = user.id;
+export function StoreProvider({ user, space = 'personal', children }: { user: SessionUser; space?: Space; children: ReactNode }) {
+  // Local cache key for this space; the user's own id is still `user.id`.
+  const userId = cacheId(user.id, space);
+  const [available, setAvailable] = useState(true);
   const [data, setData] = useState<AppData>(emptyData);
   const [ready, setReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('syncing');
@@ -187,7 +202,7 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
     setData(local);
     setReady(true);
 
-    fetchRemote()
+    fetchRemote(space)
       .then(async (remote) => {
         if (cancelled) return;
         const cachedScope = loadScope(userId);
@@ -203,7 +218,7 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
         saveScope(userId, remote.scope);
 
         // First sign-in on a device with pre-account data and no server copy yet: keep that data.
-        const personal = remote.scope === userId;
+        const personal = space === 'personal' && remote.scope === user.id;
         const legacy = !remote.data && personal && local.updatedAt === 0 ? takeLegacy() : null;
         const candidate = legacy ?? local;
         const server = remote.data ? { ...emptyData(), ...remote.data } : null;
@@ -226,7 +241,7 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
             setData(legacy);
             saveLocal(userId, legacy);
           }
-          await pushRemote(candidate, scope.current, 0);
+          await pushRemote(candidate, scope.current, 0, space);
           setBase(candidate);
         }
         if (!cancelled) {
@@ -236,7 +251,13 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
       })
       .catch((err) => {
         if (cancelled) return;
-        if (err instanceof ScopeChangedError) return reloadFresh(userId);
+        if (err instanceof NoHouseholdError) {
+          setAvailable(false);
+          setSyncStatus('synced');
+          setReconciled(true);
+          return;
+        }
+        if (err instanceof ScopeChangedError) return reloadFresh(user.id);
         if (err instanceof ConflictError) {
           mergeWith(err.server);
           setReconciled(true);
@@ -245,10 +266,13 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
 
     const refresh = () => {
       if (document.visibilityState !== 'visible' || dirty.current) return;
-      fetchRemote().then((remote) => {
-        if (scope.current && remote.scope !== scope.current) return reloadFresh(userId);
-        adopt(remote.data);
-      }, () => setSyncStatus('error'));
+      fetchRemote(space).then(
+        (remote) => {
+          if (scope.current && remote.scope !== scope.current) return reloadFresh(user.id);
+          adopt(remote.data);
+        },
+        (err) => (err instanceof NoHouseholdError ? reloadFresh(user.id) : setSyncStatus('error')),
+      );
     };
     const timer = setInterval(refresh, POLL_INTERVAL_MS);
     window.addEventListener('focus', refresh);
@@ -259,7 +283,7 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [userId, adopt, mergeWith, setBase]);
+  }, [userId, user.id, space, adopt, mergeWith, setBase]);
 
   // Shared household (members' names for "who paid"); refreshed after changes on the Account page.
   const refreshHousehold = useCallback(async () => {
@@ -281,7 +305,7 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
     setSyncStatus('syncing');
     const timer = setTimeout(() => {
       const sent = data;
-      pushRemote(sent, scope.current, base.current?.updatedAt ?? 0)
+      pushRemote(sent, scope.current, base.current?.updatedAt ?? 0, space)
         .then(() => {
           setBase(sent);
           // Only clear the flag if nothing changed while the request was in flight.
@@ -292,13 +316,13 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
           setSyncStatus('synced');
         })
         .catch((err) => {
-          if (err instanceof ScopeChangedError) return reloadFresh(userId);
+          if (err instanceof ScopeChangedError || err instanceof NoHouseholdError) return reloadFresh(user.id);
           if (err instanceof ConflictError) mergeWith(err.server);
           else setSyncStatus('error');
         });
     }, PUSH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [data, userId, mergeWith, setBase]);
+  }, [data, userId, user.id, space, mergeWith, setBase]);
 
   // Keep this month's snapshot up to date for the net-worth history (past months stay frozen).
   // Only after the first sync: writing earlier would stamp a stale local copy as newest and
@@ -361,7 +385,7 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
   const replaceAll = useCallback((next: AppData) => mutate(() => ({ ...emptyData(), ...next })), [mutate]);
 
   return (
-    <StoreContext.Provider value={{ data, user, syncStatus, loaded: reconciled, household, refreshHousehold, upsert, remove, update, replaceAll }}>
+    <StoreContext.Provider value={{ space, available, data, user, syncStatus, loaded: reconciled, household, refreshHousehold, upsert, remove, update, replaceAll }}>
       {ready ? children : <div className="splash">A carregar…</div>}
     </StoreContext.Provider>
   );

@@ -8,10 +8,16 @@ const MAX_BYTES = 4_000_000;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const COLLECTIONS = ['incomes', 'expenses', 'loans', 'subscriptions', 'investments'] as const;
 
-/** Key of the signed-in user's data document, or null without a session. */
-async function userId(): Promise<string | null> {
+type Key = { id: string } | { error: NextResponse };
+
+/** Key of the requested document (?space=shared for the household's), or the error response to send. */
+async function documentKey(req: Request): Promise<Key> {
   const user = await sessionUser();
-  return user ? dataKeyFor(user.id) : null;
+  if (!user) return { error: NextResponse.json({ error: 'unauthorized' }, { status: 401 }) };
+  const space = new URL(req.url).searchParams.get('space') === 'shared' ? 'shared' : 'personal';
+  const id = await dataKeyFor(user.id, space);
+  if (!id) return { error: NextResponse.json({ error: 'no_household' }, { status: 404, headers: NO_STORE }) };
+  return { id };
 }
 
 function isAppData(x: unknown): x is AppData {
@@ -21,9 +27,10 @@ function isAppData(x: unknown): x is AppData {
 }
 
 /** Returns the signed-in user's saved data, or null if nothing has been saved yet. */
-export async function GET() {
-  const id = await userId();
-  if (!id) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+export async function GET(req: Request) {
+  const key = await documentKey(req);
+  if ('error' in key) return key.error;
+  const id = key.id;
   return NextResponse.json({ data: await loadData(id), scope: id }, { headers: NO_STORE });
 }
 
@@ -32,11 +39,12 @@ export async function GET() {
  * Responds 409 with the stored copy when the server already has a newer version.
  */
 export async function PUT(req: Request) {
-  const id = await userId();
-  if (!id) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const key = await documentKey(req);
+  if ('error' in key) return key.error;
+  const id = key.id;
 
-  // The client says which document it is editing; if the user joined or left a shared household
-  // meanwhile, refuse rather than write personal data into the shared document (or vice versa).
+  // The client says which document it is editing; if the user left or switched shared households
+  // meanwhile, refuse rather than write one household's data into another's.
   const scope = req.headers.get('x-data-scope');
   if (scope && scope !== id) return NextResponse.json({ error: 'scope_changed', scope: id }, { status: 409, headers: NO_STORE });
 

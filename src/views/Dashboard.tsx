@@ -23,7 +23,8 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${money(Math.abs(n))}`;
 const monthName = (d: Date) => d.toLocaleDateString('pt-PT', { month: 'long' });
 
 export function Dashboard() {
-  const { data, user } = useStore();
+  const { data, user, space, household } = useStore();
+  const shared = space === 'shared';
   const today = new Date();
   const s = monthlySummary(data, today);
   const isEmpty = !data.incomes.length && !data.expenses.length && !data.loans.length && !data.subscriptions.length;
@@ -37,8 +38,8 @@ export function Dashboard() {
     <div className="dash">
       <header className="dash-head">
         <div>
-          <h1>{firstName ? `Olá, ${firstName}` : 'Resumo'}</h1>
-          <p className="muted">Assim estão as tuas finanças em {monthName(today)}.</p>
+          <h1>{shared ? 'Resumo partilhado' : firstName ? `Olá, ${firstName}` : 'Resumo'}</h1>
+          <p className="muted">{shared ? `Assim estão as finanças de ${household?.name ?? 'casa'} em ${monthName(today)}.` : `Assim estão as tuas finanças em ${monthName(today)}.`}</p>
         </div>
         <div className="kpis">
           <Kpi label="Património líquido" value={money(s.netWorth)} sub={change ? `${signed(change.change)} este ano` : 'Bens + investimentos − dívidas'} href="/patrimonio" />
@@ -48,7 +49,7 @@ export function Dashboard() {
       </header>
 
       {data.investments.length > 0 && <MarketDropAlert />}
-      {isEmpty && <GettingStarted data={data} />}
+      {isEmpty && <GettingStarted data={data} shared={shared} />}
 
       {alerts.length > 0 && (
         <ul className="advice alerts">
@@ -114,7 +115,7 @@ function Panel({ title, sub, href, linkLabel, className = '', children }: { titl
   );
 }
 
-function GettingStarted({ data }: { data: AppData }) {
+function GettingStarted({ data, shared }: { data: AppData; shared: boolean }) {
   const steps = [
     { done: data.incomes.length > 0, label: 'Adiciona os teus rendimentos', href: '/orcamento' },
     { done: data.expenses.length > 0, label: 'Regista as despesas fixas (renda, luz, água…)', href: '/orcamento' },
@@ -126,11 +127,17 @@ function GettingStarted({ data }: { data: AppData }) {
       <div className="gs-hero">
         <div>
           <h2>Vamos montar o teu resumo</h2>
-          <p className="muted small">Quatro perguntas rápidas: quanto recebes, que contas pagas, quanto tens na conta e quando queres ser avisado.</p>
+          <p className="muted small">
+            {shared
+              ? 'Junta as contas da casa: rendimentos que entram para despesas comuns, contas fixas, subscrições e os cartões de onde saem. Usa o botão + para registar.'
+              : 'Quatro perguntas rápidas: quanto recebes, que contas pagas, quanto tens na conta e quando queres ser avisado.'}
+          </p>
         </div>
-        <Link href="/comecar" className="button primary">
-          Começar (2 minutos)
-        </Link>
+        {!shared && (
+          <Link href="/comecar" className="button primary">
+            Começar (2 minutos)
+          </Link>
+        )}
       </div>
       <p className="muted small">Ou faz por partes:</p>
       <ol className="checklist">

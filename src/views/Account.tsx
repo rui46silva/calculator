@@ -8,12 +8,13 @@ import { authClient } from '../lib/auth-client';
 import { date } from '../lib/format';
 import { Card, Field } from '../components/ui';
 import { initials } from '../components/Layout';
-import { Sharing } from './Sharing';
+import { DeleteAccount } from './DeleteAccount';
+import Link from 'next/link';
 import { NotificationsCard } from './NotificationsCard';
 import { ThemeToggle } from '../components/ThemeToggle';
 
 export function Account() {
-  const { data, user, syncStatus, replaceAll } = useStore();
+  const { data, user, syncStatus, replaceAll, household } = useStore();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(user.name ?? '');
@@ -126,7 +127,18 @@ export function Account() {
         <ThemeToggle labels />
       </Card>
 
-      <Sharing />
+      <Card title="Espaço partilhado">
+        {household ? (
+          <p className="small">
+            Fazes parte de <strong>{household.name}</strong> ({household.members.length} {household.members.length === 1 ? 'membro' : 'membros'}). Os dados
+            partilhados estão na secção <strong>Partilhado</strong> do menu. <Link href="/partilhado/membros">Gerir membros</Link>
+          </p>
+        ) : (
+          <p className="small">
+            Partilha as despesas da casa com outra pessoa, sem misturar com as tuas finanças pessoais. <Link href="/partilhado">Criar ou entrar num espaço partilhado</Link>
+          </p>
+        )}
+      </Card>
       <div id="avisos">
         <NotificationsCard />
       </div>
@@ -162,6 +174,8 @@ export function Account() {
           />
         </div>
       </Card>
+
+      <DeleteAccount />
     </>
   );
 }

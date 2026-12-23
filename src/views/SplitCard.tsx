@@ -12,8 +12,8 @@ export function memberName(household: Household | null, userId: string | undefin
 
 /** "Contas da casa": who paid what for shared expenses and who owes whom. */
 export function SplitCard() {
-  const { data, user, household, update } = useStore();
-  if (!household || household.members.length < 2) return null;
+  const { data, user, household, update, space } = useStore();
+  if (space !== 'shared' || !household || household.members.length < 2) return null;
 
   const members = household.members.map((m) => m.userId);
   const owner = household.members.find((m) => m.role === 'owner')?.userId ?? user.id;

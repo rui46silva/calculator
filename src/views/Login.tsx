@@ -89,6 +89,11 @@ export function LoginView() {
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [welcome, setWelcome] = useState(false);
+
+  // Coming back after deleting the account.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('conta') === 'eliminada') setInfo('A tua conta foi eliminada. Obrigado por teres usado a app.');
+  }, []);
   const codeRef = useRef<HTMLInputElement>(null);
 
   // Someone who already has a session when the page opens goes straight to the app. Checked only once:

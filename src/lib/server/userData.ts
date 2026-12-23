@@ -17,10 +17,16 @@ export async function sessionUser(): Promise<SessionUser | null> {
   return u ? { id: u.id, email: u.email, name: u.name } : null;
 }
 
-/** Key of the data document a user reads and writes: the shared household's if they belong to one, else their own. */
-export async function dataKeyFor(userId: string): Promise<string> {
+export type Space = 'personal' | 'shared';
+
+/**
+ * Key of the data document for a space: the user's own (always), or their shared household's.
+ * Null for 'shared' when the user is not in a household.
+ */
+export async function dataKeyFor(userId: string, space: Space = 'personal'): Promise<string | null> {
+  if (space === 'personal') return userId;
   const household = await householdIdOf(userId);
-  return household ? householdKey(household) : userId;
+  return household ? householdKey(household) : null;
 }
 
 export async function loadData(key: string): Promise<AppData | null> {

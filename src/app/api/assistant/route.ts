@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { emptyData } from '@/data/types';
 import { buildContext, ASSISTANT_SYSTEM } from '@/lib/server/aiContext';
 import { AiError, aiConfigured, chatText, type ChatMessage } from '@/lib/server/openai';
-import { dataKeyFor, loadData, sessionUser } from '@/lib/server/userData';
+import { loadData, sessionUser } from '@/lib/server/userData';
 import { monthReport } from '@/lib/report';
 
 export const maxDuration = 60;
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!aiConfigured()) return NextResponse.json({ error: 'A IA não está disponível de momento.' }, { status: 503 });
   const body = (await req.json().catch(() => ({}))) as Body;
-  const data = { ...emptyData(), ...((await loadData(await dataKeyFor(user.id))) ?? {}) };
+  const data = { ...emptyData(), ...((await loadData(user.id)) ?? {}) };
   const context = buildContext(data);
 
   const messages: ChatMessage[] = [{ role: 'system', content: `${ASSISTANT_SYSTEM}\n\nNome do utilizador: ${user.name || 'utilizador'}\n\n# Dados do utilizador\n${context}` }];

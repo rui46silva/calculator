@@ -1090,3 +1090,34 @@ input, select { border-radius: 12px; }
 [data-theme="dark"] .qa-chip .dot, [data-theme="dark"] .cards-legend i, [data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, 0.35); }
 [data-theme="dark"] .swatch { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
 [data-theme="dark"] .swatch.on { box-shadow: 0 0 0 2px #fff; }
+
+/* ---------- Shared space ---------- */
+.nav-shared .nav-section-title { color: var(--lime); }
+.shared-banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 18px; border-radius: 16px; background: var(--surface); border: 1px dashed var(--border); }
+.shared-banner > span:nth-child(2) { flex: 1; font-size: 0.9rem; }
+.shared-banner small { display: block; color: var(--muted); font-size: 0.8rem; }
+.shared-dot { width: 12px; height: 12px; border-radius: 99px; background: var(--lime); box-shadow: 0 0 0 4px rgba(198, 239, 78, 0.3); flex: none; }
+.shared-setup { max-width: 920px; }
+.shared-setup .panel { gap: 12px; }
+.shared-setup .panel .primary { justify-self: start; align-self: flex-start; border-radius: 99px; padding: 10px 22px; }
+.members-page { max-width: 820px; display: grid; gap: 16px; }
+.members-page > h1, .members-page > p { margin: 0; }
+.members-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.member-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.member-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.member-who { flex: 1; min-width: 160px; display: grid; }
+.member-who small { color: var(--muted); font-size: 0.8rem; }
+.member-list .avatar { width: 36px; height: 36px; flex: none; }
+.role-tag { font-size: 0.75rem; padding: 3px 10px; border-radius: 99px; background: var(--bg); color: var(--muted); font-weight: 600; }
+.role-tag.admin { background: var(--lime); color: #151612; }
+.member-actions { display: flex; gap: 8px; }
+.danger-zone { gap: 12px; border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); }
+.danger-zone > .danger, .danger-zone .ghost { align-self: flex-start; }
+.confirm-box, .delete-shared { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--bg); }
+.delete-shared .danger { justify-self: start; }
+button.danger.solid { background: var(--bad); color: #fff; border-color: var(--bad); }
+button.danger.solid:disabled { background: var(--border); border-color: var(--border); color: var(--muted); }
+.delete-dialog { display: grid; gap: 14px; }
+.delete-dialog h2 { margin: 0; font-size: 1.25rem; }
+.delete-icon { width: 52px; height: 52px; border-radius: 99px; background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); font-size: 1.6rem; font-weight: 800; display: grid; place-items: center; }
+.delete-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; }

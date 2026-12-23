@@ -180,19 +180,24 @@ Cada aviso é enviado uma vez (tabela `push_sent`); dispositivos que deixam de e
 
 ## Partilha, exportação e notificações
 
-- **Conta partilhada**: cria-se em Conta, convida-se com um código (uso único, 7 dias) e os membros passam a ver e
-  editar os mesmos dados. Em Movimentos indica-se quem pagou; "Contas da casa" mostra quem deve a quem (divisão
-  igual) e permite registar acertos. Ao sair, cada um volta aos seus dados pessoais (ou leva uma cópia).
+- **Espaço partilhado** (secção "Partilhado" do menu, `/partilhado/...`): existe ao lado das finanças pessoais, que
+  continuam só de cada um. Tem resumo, movimentos, despesas fixas, subscrições, cartões, calendário e metas próprios
+  (documento `household:<id>` em `user_data`, pedido com `/api/data?space=shared`); todos os membros editam.
+  Quem cria fica administrador: convida com um código (uso único, 7 dias), remove membros, muda o nome ou apaga o
+  espaço para todos. Em Movimentos indica-se quem pagou; "Contas da casa" mostra quem deve a quem e regista acertos.
+  Os avisos push incluem as contas do espaço partilhado.
+- **Eliminar conta** (Conta → Eliminar conta): aviso com o que vai ser apagado, depois palavra-passe e a palavra
+  ELIMINAR. Apaga o utilizador no Neon Auth (ou diretamente em `neon_auth."user"` se a eliminação estiver desligada
+  lá) e os dados pessoais; num espaço partilhado com outros membros, sai e passa a administração ao membro mais antigo.
 - **Exportar**: Excel com uma folha por área (`/api/export`) e relatório mensal pronto a guardar em PDF.
-- **Notificações** no dispositivo (pagamentos de hoje/amanhã, orçamentos, metas), mostradas quando a app está aberta
-  ou em segundo plano no browser. Avisos com a app completamente fechada (Web Push) ficam para uma fase seguinte.
+- **Notificações**: ver "Registo rápido e avisos de contas" acima.
 
 ## Estrutura
 
 ```
 src/
   app/              rotas (App Router): /login, (app)/* protegidas
-                    API: /api/auth, /api/data, /api/market, /api/import, /api/assistant, /api/household, /api/export, /api/health
+                    API: /api/auth, /api/data, /api/market, /api/import, /api/assistant, /api/household, /api/account, /api/push, /api/cron/reminders, /api/export, /api/health
   views/            ecrãs: Resumo, Orçamento, Movimentos, Créditos, Subscrições, Plano 50/30/20, Cenários, Investimentos, Conta
   lib/finance/      fórmulas puras (prestação, amortização, juros compostos, estatísticas e simulação de ETFs) + testes
   lib/market/       leitura das respostas do Yahoo Finance e Stooq
