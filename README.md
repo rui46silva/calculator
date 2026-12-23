@@ -153,6 +153,27 @@ acrescentou, alterou ou apagou é aplicado — e volta a gravar. O mesmo acontec
 - **Revisão do ano** (`/revisao`): o que ganhaste, gastaste e poupaste, melhor e pior mês, categorias face ao ano anterior, destaques, património, metas e sugestões para o ano seguinte. Pode ser impressa ou guardada em PDF.
 - **Tema**: claro, escuro ou automático (botão na barra superior e em Conta), guardado em cada dispositivo.
 
+## Registo rápido e avisos de contas
+
+- **Botão +** (em todas as páginas): "Gastei", "Recebi", "Conta de todos os meses" ou "Quero comprar". Valor, categoria num toque e pronto. Contas como Netflix ou MEO vão para Subscrições; luz, renda ou seguro para Despesas fixas.
+- **Começar** (`/comecar`): quatro perguntas para quem começa (salário e dia, contas mensais, saldo e avisos). Cada passo pode ser saltado.
+- **Apagar sem perguntas**: tudo o que se apaga pode ser recuperado no botão "Anular" que aparece em baixo.
+- **Avisos de contas**: X dias antes (no próprio dia, 1, 3 ou 7, em Conta → Avisos) e outra vez no dia de pagar. Aparecem no sino do topo, no Resumo e como notificação.
+
+### Notificações com a app fechada (Web Push)
+
+Sem configuração, as notificações só aparecem quando a app está aberta. Para chegarem mesmo com a app fechada:
+
+1. Gera as chaves: `npx web-push generate-vapid-keys`
+2. Na Vercel → Settings → Environment Variables, adiciona:
+   - `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (as chaves geradas)
+   - `VAPID_SUBJECT` = `mailto:o-teu-email` (contacto exigido pelos serviços de push)
+   - `CRON_SECRET` = um texto aleatório longo (protege o envio diário)
+3. Faz um novo deploy. O `vercel.json` agenda `/api/cron/reminders` todos os dias às 08:00 UTC (9h em Portugal no verão, 8h no inverno).
+4. Em cada dispositivo, ativa os avisos em Conta → Avisos de contas a pagar. No iPhone, adiciona primeiro a app ao ecrã principal.
+
+Cada aviso é enviado uma vez (tabela `push_sent`); dispositivos que deixam de existir são removidos automaticamente.
+
 ## Partilha, exportação e notificações
 
 - **Conta partilhada**: cria-se em Conta, convida-se com um código (uso único, 7 dias) e os membros passam a ver e

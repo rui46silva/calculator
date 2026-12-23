@@ -55,4 +55,22 @@ await pool.query(`
   );
 `);
 console.log('household tables ready');
+
+// Web Push: one row per device that turned notifications on, plus what was already sent (sent once per key).
+await pool.query(`
+  create table if not exists push_subscriptions (
+    endpoint   text primary key,
+    user_id    text not null,
+    keys       jsonb not null,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists push_subscriptions_user on push_subscriptions (user_id);
+  create table if not exists push_sent (
+    user_id text not null,
+    key     text not null,
+    sent_at timestamptz not null default now(),
+    primary key (user_id, key)
+  );
+`);
+console.log('push tables ready');
 await pool.end();

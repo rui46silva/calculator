@@ -243,6 +243,8 @@ export interface AppData {
   cashBalance?: CashBalance;
   /** Weekly working hours, to express prices in hours of work. */
   workHoursPerWeek?: number;
+  /** How many days before a bill is due to warn about it (default 3). */
+  notifyDaysBefore?: number;
 }
 
 export type Collection = 'incomes' | 'expenses' | 'loans' | 'subscriptions' | 'investments' | 'transactions' | 'goals' | 'assets' | 'wishlist';

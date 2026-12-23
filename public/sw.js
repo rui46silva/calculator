@@ -18,3 +18,22 @@ self.addEventListener('notificationclick', (event) => {
     }),
   );
 });
+
+// Reminders pushed by the server (daily), shown even when the app is closed.
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try {
+    msg = event.data ? event.data.json() : {};
+  } catch {
+    msg = { title: 'Finanças', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(msg.title || 'Finanças', {
+      body: msg.body || '',
+      tag: msg.tag,
+      icon: '/icon.svg',
+      badge: '/icon.svg',
+      data: { url: msg.url || '/' },
+    }),
+  );
+});

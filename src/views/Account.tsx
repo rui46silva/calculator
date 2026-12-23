@@ -127,7 +127,9 @@ export function Account() {
       </Card>
 
       <Sharing />
-      <NotificationsCard />
+      <div id="avisos">
+        <NotificationsCard />
+      </div>
 
       <Card title="Exportar">
         <div className="preset-row">

@@ -9,6 +9,9 @@ import { ALL_ITEMS, MOBILE_PRIMARY, NAV_SECTIONS } from './nav';
 import { useReminders } from '../lib/notifications';
 import { Icon } from './Icon';
 import { ThemeToggle } from './ThemeToggle';
+import { Bell } from './Bell';
+import { QuickAdd } from './QuickAdd';
+import { Toaster } from './Toast';
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   syncing: 'A sincronizar…',
@@ -52,6 +55,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="mobile-top">
         <span className="brand">Finanças</span>
         <span className={`sync sync-${syncStatus}`} aria-label={SYNC_LABEL[syncStatus]} title={SYNC_LABEL[syncStatus]} />
+        <Bell />
         <ThemeToggle compact />
         <Link href="/conta" className="avatar" aria-label="Conta">
           {initials(user.name, user.email)}
@@ -132,6 +136,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <i aria-hidden />
             {SYNC_LABEL[syncStatus]}
           </span>
+          <Bell />
           <ThemeToggle />
           <Link href="/conta" className="topbar-user">
             <span className="avatar" aria-hidden>
@@ -142,6 +147,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         {children}
       </main>
+      <QuickAdd hidden={pathname === '/comecar'} />
+      <Toaster />
     </div>
   );
 }

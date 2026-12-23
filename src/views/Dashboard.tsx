@@ -1,5 +1,6 @@
 'use client';
 
+import { remindersFor } from '../lib/reminders';
 import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from '../data/store';
@@ -8,17 +9,12 @@ import { money, percent, date } from '../lib/format';
 import { monthlySummary } from '../lib/summary';
 import { averageMonthlyByCategory, fixedNames, monthKey } from '../lib/finance/transactions';
 import { normalizeDescription } from '../lib/finance/recurring';
-import { upcomingPayments } from '../lib/finance/calendar';
-import { budgetStatus } from '../lib/finance/budgets';
 import { goalPlan } from '../lib/finance/goals';
 import { LIQUID_TYPES, financialHealth, netWorthChange, safeToSpend, savingTips, yearByMonth, type MonthResult } from '../lib/insights';
 import { TimeChart } from '../components/TimeChart';
 import { forecastBalance } from '../lib/finance/forecast';
-import { wishState } from '../lib/finance/wishlist';
 import { MarketDropAlert } from './MarketDropAlert';
 
-const UPCOMING_DAYS = 14;
-const ALERT_DAYS = 3;
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const compact = new Intl.NumberFormat('pt-PT', { notation: 'compact', maximumFractionDigits: 1 });
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${money(Math.abs(n))}`;
@@ -33,10 +29,7 @@ export function Dashboard() {
   const change = netWorthChange(data, today);
   const gain = s.portfolioValue - s.invested;
 
-  const upcoming = upcomingPayments(data, today, new Date(today.getFullYear(), today.getMonth(), today.getDate() + UPCOMING_DAYS));
-  const soon = upcoming.filter((e) => new Date(`${e.date}T00:00:00`).getTime() - today.getTime() <= ALERT_DAYS * 86_400_000);
-  const budgetAlerts = budgetStatus(data.transactions ?? [], data.categoryBudgets, monthKey(today), today).filter((b) => b.level !== 'ok');
-  const wishReady = (data.wishlist ?? []).filter((w) => w.status === 'waiting' && wishState(w, today).ready);
+  const alerts = remindersFor(data, today).filter((r) => !r.key.startsWith('goal:'));
 
   return (
     <div className="dash">
@@ -55,30 +48,13 @@ export function Dashboard() {
       {data.investments.length > 0 && <MarketDropAlert />}
       {isEmpty && <GettingStarted data={data} />}
 
-      {(budgetAlerts.length > 0 || soon.length > 0 || wishReady.length > 0) && (
+      {alerts.length > 0 && (
         <ul className="advice alerts">
-          {budgetAlerts.map((b) => (
-            <li key={b.category} className={b.level === 'over' ? 'advice-bad' : 'advice-warn'}>
-              <span aria-hidden>{b.level === 'over' ? '✕' : '!'}</span>
+          {alerts.map((r) => (
+            <li key={r.key} className={r.level === 'urgent' ? 'advice-bad' : r.level === 'soon' ? 'advice-warn' : 'advice-info'}>
+              <span aria-hidden>{r.level === 'urgent' ? '!' : r.level === 'soon' ? '!' : 'i'}</span>
               <span>
-                {b.category}: {money(b.spent)} de {money(b.limit)} este mês ({b.level === 'over' ? 'limite ultrapassado' : 'perto do limite'}).{' '}
-                <Link href="/movimentos">Ver movimentos</Link>
-              </span>
-            </li>
-          ))}
-          {wishReady.map((w) => (
-            <li key={w.id} className="advice-info">
-              <span aria-hidden>i</span>
-              <span>
-                Passaram 30 dias: ainda queres {w.name} ({money(w.price)})? <Link href="/desejos">Decidir</Link>
-              </span>
-            </li>
-          ))}
-          {soon.map((e, i) => (
-            <li key={`${e.sourceId}-${i}`} className="advice-info">
-              <span aria-hidden>i</span>
-              <span>
-                {e.title}: {money(e.amount)} a {date(e.date)}.
+                <strong>{r.title}</strong> · {r.body} <Link href={r.url}>Ver</Link>
               </span>
             </li>
           ))}
@@ -144,8 +120,16 @@ function GettingStarted({ data }: { data: AppData }) {
   ];
   return (
     <section className="panel getting-started">
-      <h2>Vamos montar o teu resumo</h2>
-      <p className="muted small">Com estes dados o resumo mostra a tua saúde financeira, quanto podes gastar e onde poupar.</p>
+      <div className="gs-hero">
+        <div>
+          <h2>Vamos montar o teu resumo</h2>
+          <p className="muted small">Quatro perguntas rápidas: quanto recebes, que contas pagas, quanto tens na conta e quando queres ser avisado.</p>
+        </div>
+        <Link href="/comecar" className="button primary">
+          Começar (2 minutos)
+        </Link>
+      </div>
+      <p className="muted small">Ou faz por partes:</p>
       <ol className="checklist">
         {steps.map((st) => (
           <li key={st.label} className={st.done ? 'done' : ''}>

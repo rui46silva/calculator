@@ -1,5 +1,6 @@
 'use client';
 
+import { showToast } from '../components/Toast';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ConflictError, ScopeChangedError, fetchRemote, pushRemote } from './sync';
 import { emptyData, type AppData, type Collection } from './types';
@@ -329,9 +330,29 @@ export function StoreProvider({ user, children }: { user: SessionUser; children:
     [mutate],
   );
 
+  const latest = useRef(data);
+  latest.current = data;
+
+  // Deleting never asks "are you sure?": it happens at once and can be undone from the message.
   const remove = useCallback<StoreValue['remove']>(
-    (collection, id) =>
-      mutate((d) => ({ ...d, [collection]: (d[collection] as { id: string }[]).filter((x) => x.id !== id) })),
+    (collection, id) => {
+      const list = latest.current[collection] as { id: string }[];
+      const index = list.findIndex((x) => x.id === id);
+      if (index < 0) return;
+      const item = list[index];
+      mutate((d) => ({ ...d, [collection]: (d[collection] as { id: string }[]).filter((x) => x.id !== id) }));
+      showToast('Apagado', {
+        label: 'Anular',
+        run: () =>
+          mutate((d) => {
+            const cur = d[collection] as { id: string }[];
+            if (cur.some((x) => x.id === id)) return d;
+            const next = [...cur];
+            next.splice(Math.min(index, next.length), 0, item);
+            return { ...d, [collection]: next };
+          }),
+      });
+    },
     [mutate],
   );
 
